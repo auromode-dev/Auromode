@@ -1,33 +1,23 @@
-﻿import { createHmac, timingSafeEqual } from "node:crypto";
-import { database, razorpay } from "@/lib/server";
-export function validSignature(
-  value: string,
-  signature: string,
-  secret: string,
-) {
-  if (!/^[a-f0-9]{64}$/.test(signature)) return false;
-  return timingSafeEqual(
-    Buffer.from(
-      createHmac("sha256", secret).update(value).digest("hex"),
-      "hex",
-    ),
-    Buffer.from(signature, "hex"),
-  );
-}
-export async function capturePayment(orderId: string, paymentId: string) {
+﻿import { database } from "@/lib/server";
+import { retrieveTransaction } from "@/lib/easebuzz";
+
+/**
+ * Reconciles an Easebuzz transaction with its reservation. Status and amount are
+ * fetched from Easebuzz server-to-server; client callbacks only trigger the check.
+ * The database compares the amount with the stored stay total and is idempotent.
+ */
+export async function capturePayment(txnid: string) {
+  if (!/^[a-zA-Z0-9]{1,40}$/.test(txnid)) throw new Error("Invalid transaction");
   const db = database();
   if (!db) throw new Error("Database not configured");
-  const payment = await razorpay("payments/" + encodeURIComponent(paymentId));
-  if (
-    payment.order_id !== orderId ||
-    payment.status !== "captured" ||
-    payment.currency !== "INR"
-  )
-    throw new Error("Payment is not captured");
+  const paid = (await retrieveTransaction(txnid)).find(
+    (t) => t.status === "success" && t.paymentId && t.amount !== null,
+  );
+  if (!paid) throw new Error("Payment is not successful");
   const { data, error } = await db.rpc("confirm_payment", {
-    p_order_id: orderId,
-    p_payment_id: paymentId,
-    p_amount: payment.amount,
+    p_order_id: txnid,
+    p_payment_id: paid.paymentId,
+    p_amount: paid.amount,
   });
   if (error) throw error;
   return data as { status: string; id: string };

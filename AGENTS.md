@@ -17,7 +17,7 @@ Read the relevant implementation before changing it. Use `README.md` for setup, 
 - `components/availability-search.tsx`, `components/booking-form.tsx`: home search and booking steps.
 - `components/food-menu.tsx`: floating restaurant menu dialog on `/book`, using supplied images in `public/stay/menu/`. Keep keyboard dismissal, focus return, mobile zoom and local translations for the controls.
 - `app/api/availability/`, `app/api/bookings/`, `lib/validation.ts`: availability, alternatives and server-side reservation validation.
-- `lib/payment.ts`, `app/api/payments/`: Razorpay verification and captured-payment reconciliation.
+- `lib/payment.ts`, `lib/easebuzz.ts`, `app/api/payments/`: Easebuzz transaction creation, response-hash checks and server-side transaction retrieval before reconciliation.
 - `components/admin-dashboard.tsx`, `components/room-manager.tsx`, `lib/admin-session.ts`: reception access, bookings and physical-room management.
 - `lib/server.ts`: server-side database/provider access. `lib/supabase-browser.ts`: browser client protected by Supabase RLS.
 - `supabase/schema.sql`: fresh-project bootstrap. `supabase/migrations/`: incremental changes for existing projects.
@@ -36,13 +36,13 @@ Read the relevant implementation before changing it. Use `README.md` for setup, 
 
 ## Booking invariants
 
-- Home search goes to `/availability`. Show live results before Book now, guest details and payment. Availability must work without Razorpay, Resend or WhatsApp configuration.
+- Home search goes to `/availability`. Show live results before Book now, guest details and payment. Availability must work without Easebuzz, Resend or WhatsApp configuration.
 - Distinguish unavailable rooms from a failed database request. Never present a connection error as sold out or invent availability.
 - Suggestions must use live inventory, preserve stay length and recheck on selection. Current alternatives include nearby dates within three days and multiple rooms of one category. Require at least one adult per room.
 - Categories are `studio`, `twin`, `triple`, `family` (1, 2, 3, 4 beds respectively). The approved import baseline contains 34 physical rooms: 2 studio, 23 twin, 5 triple and 4 family. See `data/room-inventory.json` and `data/room-prices.csv`; live admin edits may change inventory later.
 - Store money as integer INR paise; display rupees. Prices include taxes. January–March uses season rates, April–December normal rates, per occupied night with checkout excluded. Apply `20261028_seasonal_prices.sql`; availability and suggestions use `available_rooms_priced` and its integer `total_amount`, not a nightly rate multiplied by stay length. The database rechecks and stores each room's actual stay total.
 - The server/database determines the final price. Compare the quoted amount again during reservation. Preserve India-time date validation, exclusive checkout dates, expiring holds and the database overlap constraint.
-- Multi-room reservations must hold all rooms atomically, use one Razorpay order and retain linked per-room booking records. Sum their actual rates; do not duplicate the group total into each room's revenue.
+- Multi-room reservations must hold all rooms atomically, use one Easebuzz transaction and retain linked per-room booking records. Sum their actual rates; do not duplicate the group total into each room's revenue.
 - Never confirm from a client callback alone. Preserve signature verification, captured-payment checks, amount/currency/order validation and idempotency. Late, expired or cancelled reservations require payment review/refund handling.
 - Preserve booking history when editing rooms. Deletion of a booked room must remain blocked; offer disabling it for new bookings. Keep gallery cover selection and the existing 12-image, 5 MB/file limits.
 

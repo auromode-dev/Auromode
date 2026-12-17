@@ -1,6 +1,6 @@
-﻿# Auromode Auroville
+# Auromode Auroville
 
-Next.js 15, TypeScript, Tailwind CSS 4, Framer Motion, Supabase/PostgreSQL, and Razorpay. A responsive hospitality website with local photography and fonts, live room availability, and integration code for live reservations.
+Next.js 15, TypeScript, Tailwind CSS 4, Framer Motion, Supabase/PostgreSQL, and Easebuzz. A responsive hospitality website with local photography and fonts, live room availability, and integration code for live reservations.
 
 ## Coding agent guide
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. No credentials are needed to browse the site. Availability checks require Supabase and run independently of Razorpay or Resend. The site displays available rooms and rates, or no availability, directly from the database. Connection problems show an error rather than an email fallback. Checkout is offered only when Razorpay is configured.
+Open http://localhost:3000. No credentials are needed to browse the site. Availability checks require Supabase and run independently of Easebuzz or Resend. The site displays available rooms and rates, or no availability, directly from the database. Connection problems show an error rather than an email fallback. Checkout is offered only when Easebuzz is configured.
 
 ```sh
 npm run typecheck
@@ -31,7 +31,7 @@ npm start
 - Ten-language flag selector and stored translations across public pages. Admin and transactional communications remain English; private form values and booking references are excluded.
 - Validated availability and booking endpoints; tax-inclusive INR prices are supplied by real room inventory, not the client.
 - PostgreSQL exclusion constraints prevent overlapping reservations. A transaction lock serializes reservations, and pending holds expire after 15 minutes. Check-out dates are exclusive, so same-day turnover is allowed.
-- Razorpay order creation, HMAC callback verification, captured-payment reconciliation, signed webhooks, and late-payment review. Availability quotes are checked again transactionally before creating an order.
+- Easebuzz transaction creation, server-side transaction retrieval, response-hash verified webhooks, and late-payment review. Availability quotes are checked again transactionally before creating an order.
 - Supabase Auth admin sign-in. RLS checks `app_metadata.role = admin` for every database operation. Client-side UI checks are not the authorization boundary.
 - Booking status management, payment tracking, room inventory/pricing/availability, admin-only image uploads, guest history, enquiries, revenue, daily check-ins/check-outs, and occupancy.
 - Supabase Realtime booking updates.
@@ -48,17 +48,19 @@ npm start
 
 The approved 34-room inventory and tax-inclusive season/non-season prices are recorded in `data/room-prices.csv`. The bootstrap includes this inventory. Existing projects must run `supabase/migrations/20260929_room_inventory.sql` in the SQL Editor (do not rerun the bootstrap). January-March uses season prices and April-December uses normal prices. Each occupied night uses its own date, excluding checkout. Apply supabase/migrations/20261028_seasonal_prices.sql in Supabase SQL Editor before deploying this version; it updates availability and reservation pricing without changing existing bookings or inventory. Duplicate rows 28 and 29 from the supplied table appear only once. The previous Studio 101 entry is preserved but disabled. No users, reviews, or impact statistics are seeded. Run `node --use-system-ca scripts/check-availability.cjs` to check the configured room counts and the live availability RPC without creating bookings or sending emails.
 
-## Connect Razorpay
+## Connect Easebuzz
 
-Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Start with test-mode keys. Enable automatic capture in your Razorpay account. Configure the `payment.captured` webhook at:
+Set `EASEBUZZ_KEY` (Merchant Key), `EASEBUZZ_SALT` (Salt) and `EASEBUZZ_ENV` (`test` or `prod`). Both come from the Easebuzz merchant dashboard once the Payment Gateway product is activated (KYC approved); test and live accounts have different keys. The Salt is secret and stays on the server. Start with test keys at https://testdashboard.easebuzz.in.
 
-```
+Booking creates an Easebuzz transaction (`txnid` derived from the lead booking id, amount in rupees, SHA-512 request hash) and opens the embedded Easebuzz checkout. Register the transaction webhook in the Easebuzz dashboard (or via Easebuzz support) at:
+
+```text
 https://your-domain/api/payments/webhook
 ```
 
-The server fetches the payment from Razorpay, checks captured status, order, amount and currency, then reconciles the database. Repeated delivery is idempotent. Payments arriving after a hold expires or a booking is cancelled enter `payment_review` with `refund_required`; they are not silently allocated to an occupied room.
+`/api/payments/return` is sent as the success/failure URL (surl/furl). The browser callback, return URL and webhook never confirm a booking by themselves: the webhook and return URL must carry a valid Easebuzz response hash, and the server then retrieves the transaction from Easebuzz (`transaction/v2/retrieve`) and requires status `success` and the exact stored amount before reconciling. Repeated delivery is idempotent. Payments arriving after a hold expires or a booking is cancelled enter `payment_review` with `refund_required`; they are not silently allocated to an occupied room. The existing `razorpay_order_id`/`razorpay_payment_id` columns now store the Easebuzz `txnid` and `easepayid`; no migration is required.
 
-**Refunds are not automatically issued.** The admin must refund through Razorpay and reconcile the payment record. Cancelling a paid booking flags it for a refund. Do not promise an automatic refund from the dashboard.
+**Refunds are not automatically issued.** The admin must refund through the Easebuzz dashboard and reconcile the payment record. Cancelling a paid booking flags it for a refund. Do not promise an automatic refund from the dashboard.
 
 ## Notifications
 
@@ -91,7 +93,7 @@ Import the repository into Vercel as a Next.js project, configure the environmen
 ## Technical references
 
 - [Supabase Next.js guide](https://supabase.com/docs/guides/getting-started/quickstarts/nextjs)
-- [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/)
+- [Easebuzz developer docs](https://docs.easebuzz.in/) and [official Node.js kit](https://github.com/easebuzz/paywitheasebuzz-nodejs-lib)
 - [Resend idempotency](https://resend.com/changelog/idempotency-keys)
 - [Meta WhatsApp template messages](https://whatsapp.github.io/WhatsApp-Nodejs-SDK/api-reference/messages/template/)
 
@@ -109,9 +111,9 @@ The inventory migration is transactional and rerunnable, preserves booking refer
 
 The home search opens `/availability`. Results are shown before a separate Book now step for guest details and payment. If the chosen option is unavailable, live suggestions check other room categories (including multiple rooms of the same category) and dates up to three days earlier/later, preserving the stay length. Suggestions are rechecked when selected; at least one adult is required in each room.
 
-Existing Supabase projects must run `supabase/migrations/20260930_multi_room_bookings.sql` to enable multi-room checkout. The fresh-project bootstrap includes it. Multi-room reservations use one Razorpay order and separate linked booking records for each physical room. Each record stores its own share of the price, so revenue is not double-counted. Holds are created atomically; captured payments confirm the whole group. Late payments or a cancelled room put the group into payment review. Room-level notifications and cancellation/refund administration remain per booking record; use the shared group reference to identify related rooms. Refunds still require reception action in Razorpay.
+Existing Supabase projects must run `supabase/migrations/20260930_multi_room_bookings.sql` to enable multi-room checkout. The fresh-project bootstrap includes it. Multi-room reservations use one Easebuzz transaction and separate linked booking records for each physical room. Each record stores its own share of the price, so revenue is not double-counted. Holds are created atomically; captured payments confirm the whole group. Late payments or a cancelled room put the group into payment review. Room-level notifications and cancellation/refund administration remain per booking record; use the shared group reference to identify related rooms. Refunds still require reception action in Razorpay.
 
-Razorpay keys are required to pay. Book now can open the details step without them, but payment is disabled with an explanation. Tests use isolated PostgreSQL (PGlite) and mocked provider/browser requests; no live payment is taken by automated tests.
+Easebuzz keys are required to pay. Book now can open the details step without them, but payment is disabled with an explanation. Tests use isolated PostgreSQL (PGlite) and mocked provider/browser requests; no live payment is taken by automated tests.
 
 ## Stored translations (10 languages)
 
@@ -137,7 +139,7 @@ No reviews, rating or count are hardcoded. The component accepts a review feed f
 
 ## Reception bookings
 
-Run `supabase/migrations/20261007_reception_bookings.sql` in the existing project SQL Editor after the multi-room migration. This migration is prepared locally; it is not applied automatically. In Admin > Rooms, the reception booking form replaces room creation; Edit still opens the room editor. Check dates/category/quantity, then enter guest details and confirm. The database rechecks inventory and the tax-inclusive total, reserves all rooms atomically, and confirms them as unpaid without Razorpay. These reservations block public availability until cancelled; no checkout-hold expiry applies. Each room is cancelled individually through Bookings. A request ID prevents duplicate bookings on retries. Existing notification events queue new-booking and confirmation messages; delivery still requires the configured worker/providers and guest WhatsApp opt-in. No offline payment is recorded by this form.
+Run `supabase/migrations/20261007_reception_bookings.sql` in the existing project SQL Editor after the multi-room migration. This migration is prepared locally; it is not applied automatically. In Admin > Rooms, the reception booking form replaces room creation; Edit still opens the room editor. Check dates/category/quantity, then enter guest details and confirm. The database rechecks inventory and the tax-inclusive total, reserves all rooms atomically, and confirms them as unpaid without an online payment. These reservations block public availability until cancelled; no checkout-hold expiry applies. Each room is cancelled individually through Bookings. A request ID prevents duplicate bookings on retries. Existing notification events queue new-booking and confirmation messages; delivery still requires the configured worker/providers and guest WhatsApp opt-in. No offline payment is recorded by this form.
 
 ### Groups and monthly stays
 Run `supabase/migrations/20261008_ten_guest_bookings.sql` after the reception migration to enable up to 10 total guests and 10 rooms per reservation. Per-room capacities and at least one adult per room still apply. Reception availability now uses the server `/api/availability` endpoint; server Supabase configuration must be valid. Monthly-stay enquiries on Guesthouse direct guests to reception for rates and terms.

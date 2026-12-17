@@ -330,7 +330,7 @@ export function AdminDashboard() {
                         setMessage(
                           error
                             ? "Could not update this booking. Check room availability."
-                            : "Booking updated. Cancellations of paid bookings require a refund through Razorpay.",
+                            : "Booking updated. Cancellations of paid bookings require a refund through the Easebuzz dashboard.",
                         );
                         await refresh();
                       }}

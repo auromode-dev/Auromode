@@ -407,6 +407,7 @@
   "Payment could not be started. No payment has been taken. Please try again.": "De betaling kon niet worden gestart. Er is niets afgeschreven. Probeer opnieuw.",
   "Unable to load secure checkout. Please try again.": "Veilige betaalpagina kon niet worden geladen. Probeer opnieuw.",
   "Checkout closed. Your temporary room hold will expire automatically.": "Betaalvenster gesloten. De tijdelijke blokkering van je kamer vervalt automatisch.",
+  "Payment was not completed. No payment has been taken. Your temporary room hold will expire automatically.": "De betaling is niet voltooid. Er is geen betaling afgeschreven. Uw tijdelijke kamerreservering verloopt automatisch.",
   "Payment confirmation is pending. Please contact reception before paying again.": "Betalingsbevestiging is in behandeling. Neem contact op met de receptie voordat je opnieuw betaalt.",
   "Confirmation pending. Please contact reception before paying again.": "Bevestiging in behandeling. Neem contact op met de receptie voordat je opnieuw betaalt.",
   "Unable to start your booking.": "Boeking kon niet worden gestart.",

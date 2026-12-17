@@ -26,16 +26,17 @@ type Availability = {
     name: string;
   }[];
 };
-type PaymentResult = {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-};
+type PaymentResult = { status?: string; txnid?: string };
 declare global {
   interface Window {
-    Razorpay: new (options: Record<string, unknown>) => { open: () => void };
+    EasebuzzCheckout?: new (
+      key: string,
+      env: string,
+    ) => { initiatePayment: (options: Record<string, unknown>) => void };
   }
 }
+const easebuzzCheckoutScript =
+  "https://ebz-static.s3.ap-south-1.amazonaws.com/easecheckout/v2.0.0/easebuzz-checkout-v2.min.js";
 export function BookingForm() {
   const query = useSearchParams();
   const [stay, setStay] = useState({
@@ -193,10 +194,10 @@ export function BookingForm() {
     if (!hasRooms || !availability?.checkoutEnabled) return;
     setBusy(true);
     try {
-      if (!window.Razorpay)
+      if (!window.EasebuzzCheckout)
         await new Promise<void>((resolve, reject) => {
           const s = document.createElement("script");
-          s.src = "https://checkout.razorpay.com/v1/checkout.js";
+          s.src = easebuzzCheckoutScript;
           s.onload = () => resolve();
           s.onerror = () =>
             reject(
@@ -204,6 +205,8 @@ export function BookingForm() {
             );
           document.body.appendChild(s);
         });
+      if (!window.EasebuzzCheckout)
+        throw new Error("Unable to load secure checkout. Please try again.");
       const r = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -211,33 +214,27 @@ export function BookingForm() {
       });
       const order = await r.json();
       if (!r.ok) throw new Error(order.error);
-      const checkout = new window.Razorpay({
-        key: order.key,
-        amount: order.amount,
-        currency: "INR",
-        name: "Auromode Auroville",
-        description: `${room.name} · ${length} nights`,
-        order_id: order.orderId,
-        prefill: {
-          name: `${data.firstName} ${data.lastName}`,
-          email: data.email,
-          contact: data.phone,
-        },
-        theme: { color: "#344a3b" },
-        modal: {
-          ondismiss: () => {
+      const checkout = new window.EasebuzzCheckout(order.key, order.env);
+      checkout.initiatePayment({
+        access_key: order.accessKey,
+        theme: "#344a3b",
+        onResponse: async (payment: PaymentResult) => {
+          const status = String(payment?.status || "").toLowerCase();
+          if (status !== "success") {
             setBusy(false);
             setMessage(
-              "Checkout closed. Your temporary room hold will expire automatically.",
+              status === "usercancelled"
+                ? "Checkout closed. Your temporary room hold will expire automatically."
+                : "Payment was not completed. No payment has been taken. Your temporary room hold will expire automatically.",
             );
-          },
-        },
-        handler: async (payment: PaymentResult) => {
+            return;
+          }
           try {
+            // Only the transaction id is sent; the server verifies with Easebuzz.
             const response = await fetch("/api/payments/verify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payment),
+              body: JSON.stringify({ txnid: order.txnid }),
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error);
@@ -262,7 +259,6 @@ export function BookingForm() {
           }
         },
       });
-      checkout.open();
     } catch (error) {
       setMessage(
         error instanceof Error

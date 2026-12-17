@@ -1,6 +1,13 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { staySchema, guestSchema } from "@/lib/validation";
-import { database, paymentsEnabled, razorpay } from "@/lib/server";
+import { database, paymentsEnabled } from "@/lib/server";
+import {
+  bookingTxnId,
+  initiatePayment,
+  paiseToAmount,
+  safeName,
+  safePhone,
+} from "@/lib/easebuzz";
 export async function POST(request: Request) {
   let body;
   try {
@@ -64,21 +71,32 @@ export async function POST(request: Request) {
       { status: 409 },
     );
   try {
-    const order = await razorpay("orders", {
-      amount: data.amount,
-      currency: "INR",
-      receipt: data.id,
+    const txnid = bookingTxnId(data.id);
+    const site = (
+      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin
+    ).replace(/\/$/, "");
+    const payment = await initiatePayment({
+      txnid,
+      amount: paiseToAmount(data.amount),
+      productinfo: "Auromode stay",
+      firstname: safeName(guest.data.firstName + " " + guest.data.lastName),
+      email: guest.data.email,
+      phone: safePhone(guest.data.phone),
+      surl: site + "/api/payments/return",
+      furl: site + "/api/payments/return",
     });
     const result = await db
       .from("bookings")
-      .update({ razorpay_order_id: order.id })
+      .update({ razorpay_order_id: txnid })
       .eq("id", data.id);
     if (result.error) throw result.error;
     return NextResponse.json({
       bookingId: data.id,
-      orderId: order.id,
+      txnid,
       amount: data.amount,
-      key: process.env.RAZORPAY_KEY_ID,
+      accessKey: payment.accessKey,
+      key: payment.key,
+      env: payment.env,
     });
   } catch {
     await db

@@ -407,6 +407,7 @@
   "Payment could not be started. No payment has been taken. Please try again.": "भुगतान शुरू नहीं हो सका। कोई राशि नहीं ली गई है। फिर कोशिश करें।",
   "Unable to load secure checkout. Please try again.": "सुरक्षित भुगतान पृष्ठ नहीं खुल सका। फिर कोशिश करें।",
   "Checkout closed. Your temporary room hold will expire automatically.": "भुगतान पृष्ठ बंद हुआ। कमरे का अस्थायी होल्ड अपने आप समाप्त हो जाएगा।",
+  "Payment was not completed. No payment has been taken. Your temporary room hold will expire automatically.": "भुगतान पूरा नहीं हुआ। कोई भुगतान नहीं लिया गया है। आपका अस्थायी कमरा होल्ड अपने आप समाप्त हो जाएगा।",
   "Payment confirmation is pending. Please contact reception before paying again.": "भुगतान की पुष्टि लंबित है। दोबारा भुगतान करने से पहले रिसेप्शन से संपर्क करें।",
   "Confirmation pending. Please contact reception before paying again.": "पुष्टि लंबित है। दोबारा भुगतान से पहले रिसेप्शन से संपर्क करें।",
   "Unable to start your booking.": "बुकिंग शुरू नहीं हो सकी।",

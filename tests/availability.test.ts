@@ -18,8 +18,8 @@ test("availability uses inventory independently of payment/email configuration",
   const keys = [
     "NEXT_PUBLIC_SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY",
-    "RAZORPAY_KEY_ID",
-    "RAZORPAY_KEY_SECRET",
+    "EASEBUZZ_KEY",
+    "EASEBUZZ_SALT",
     "RESEND_API_KEY",
   ];
   const previous = Object.fromEntries(
@@ -33,8 +33,8 @@ test("availability uses inventory independently of payment/email configuration",
   });
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
-  delete process.env.RAZORPAY_KEY_ID;
-  delete process.env.RAZORPAY_KEY_SECRET;
+  delete process.env.EASEBUZZ_KEY;
+  delete process.env.EASEBUZZ_SALT;
   delete process.env.RESEND_API_KEY;
   const rooms = [
     {
@@ -65,7 +65,7 @@ test("availability uses inventory independently of payment/email configuration",
       });
     },
   );
-  await t.test("returns rooms without Razorpay or Resend", async () => {
+  await t.test("returns rooms without Easebuzz or Resend", async () => {
     const r = await POST(request());
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("cache-control"), "no-store");

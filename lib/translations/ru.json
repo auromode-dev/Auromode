@@ -407,6 +407,7 @@
   "Payment could not be started. No payment has been taken. Please try again.": "Не удалось начать оплату. Деньги не списаны. Попробуйте снова.",
   "Unable to load secure checkout. Please try again.": "Не удалось загрузить безопасную оплату. Попробуйте снова.",
   "Checkout closed. Your temporary room hold will expire automatically.": "Окно оплаты закрыто. Временное удержание номера истечёт автоматически.",
+  "Payment was not completed. No payment has been taken. Your temporary room hold will expire automatically.": "Оплата не завершена. Деньги не списаны. Временное бронирование номера истечёт автоматически.",
   "Payment confirmation is pending. Please contact reception before paying again.": "Подтверждение оплаты ожидается. Перед повторной оплатой свяжитесь со стойкой регистрации.",
   "Confirmation pending. Please contact reception before paying again.": "Ожидается подтверждение. Перед повторной оплатой свяжитесь со стойкой регистрации.",
   "Unable to start your booking.": "Не удалось начать бронирование.",

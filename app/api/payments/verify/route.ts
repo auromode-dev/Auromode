@@ -1,33 +1,23 @@
 ﻿import { NextResponse } from "next/server";
-import { validSignature, capturePayment } from "@/lib/payment";
+import { capturePayment } from "@/lib/payment";
+import { paymentsEnabled } from "@/lib/server";
+
+// Called by the browser after Easebuzz checkout responds. The browser only supplies
+// the transaction id; the server confirms status and amount with Easebuzz itself.
 export async function POST(request: Request) {
-  const secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!secret)
+  if (!paymentsEnabled())
     return NextResponse.json(
       { error: "Payments are unavailable" },
       { status: 503 },
     );
   try {
     const p = await request.json();
-    if (
-      typeof p.razorpay_order_id !== "string" ||
-      typeof p.razorpay_payment_id !== "string" ||
-      typeof p.razorpay_signature !== "string" ||
-      !validSignature(
-        p.razorpay_order_id + "|" + p.razorpay_payment_id,
-        p.razorpay_signature,
-        secret,
-      )
-    )
+    if (typeof p.txnid !== "string" || !/^[a-zA-Z0-9]{1,40}$/.test(p.txnid))
       return NextResponse.json(
-        { error: "Invalid payment signature" },
+        { error: "Invalid payment reference" },
         { status: 400 },
       );
-    const result = await capturePayment(
-      p.razorpay_order_id,
-      p.razorpay_payment_id,
-    );
-    return NextResponse.json(result);
+    return NextResponse.json(await capturePayment(p.txnid));
   } catch {
     return NextResponse.json(
       {

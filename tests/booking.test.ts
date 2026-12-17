@@ -1,13 +1,11 @@
 ﻿import test from "node:test";
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
 import {
   staySchema,
   guestSchema,
   contactSchema,
   nights,
 } from "../lib/validation";
-import { validSignature } from "../lib/payment";
 const stay = {
   checkin: "2090-10-10",
   checkout: "2090-10-12",
@@ -71,12 +69,4 @@ test("contact validation rejects oversized messages", () => {
     }).success,
     false,
   );
-});
-test("payment verification accepts only authentic HMAC signatures", () => {
-  const payload = "order_1|pay_1";
-  const sig = createHmac("sha256", "test-secret").update(payload).digest("hex");
-  assert.equal(validSignature(payload, sig, "test-secret"), true);
-  assert.equal(validSignature("order_2|pay_1", sig, "test-secret"), false);
-  assert.equal(validSignature(payload, "invalid", "test-secret"), false);
-  assert.equal(validSignature(payload, sig, "wrong-secret"), false);
 });

@@ -5,8 +5,9 @@ test("multi-room checkout cancels every hold on order failure and links only the
   const keys = [
     "NEXT_PUBLIC_SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY",
-    "RAZORPAY_KEY_ID",
-    "RAZORPAY_KEY_SECRET",
+    "EASEBUZZ_KEY",
+    "EASEBUZZ_SALT",
+    "EASEBUZZ_ENV",
   ];
   const previous = keys.map((k) => process.env[k]);
   t.after(() =>
@@ -17,8 +18,9 @@ test("multi-room checkout cancels every hold on order failure and links only the
   );
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test";
-  process.env.RAZORPAY_KEY_ID = "test";
-  process.env.RAZORPAY_KEY_SECRET = "test";
+  process.env.EASEBUZZ_KEY = "merchant";
+  process.env.EASEBUZZ_SALT = "salt";
+  process.env.EASEBUZZ_ENV = "test";
   let fail = true;
   const patches: { url: string; body: Record<string, string> }[] = [];
   t.mock.method(
@@ -38,11 +40,16 @@ test("multi-room checkout cancels every hold on order failure and links only the
           { headers: { "Content-Type": "application/json" } },
         );
       }
-      if (url.endsWith("/orders"))
-        return new Response(JSON.stringify({ id: "order" }), {
+      if (url === "https://testpay.easebuzz.in/payment/initiateLink") {
+        const form = new URLSearchParams(String(init?.body));
+        assert.equal(form.get("txnid"), "lead");
+        assert.equal(form.get("amount"), "9000.00");
+        assert.match(form.get("hash") || "", /^[a-f0-9]{128}$/);
+        return new Response(JSON.stringify({ status: 1, data: "access" }), {
           status: fail ? 500 : 200,
           headers: { "Content-Type": "application/json" },
         });
+      }
       if (init?.method === "PATCH") {
         patches.push({ url, body: JSON.parse(String(init.body)) });
         return new Response(null, { status: 204 });
@@ -77,6 +84,10 @@ test("multi-room checkout cancels every hold on order failure and links only the
   fail = false;
   const response = await POST(request());
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).amount, 900000);
+  const body = await response.json();
+  assert.equal(body.amount, 900000);
+  assert.equal(body.accessKey, "access");
+  assert.equal(body.txnid, "lead");
+  assert.equal(patches[1].body.razorpay_order_id, "lead");
   assert.equal(new URL(patches[1].url).searchParams.get("id"), "eq.lead");
 });

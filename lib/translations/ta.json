@@ -407,6 +407,7 @@
   "Payment could not be started. No payment has been taken. Please try again.": "கட்டணத்தைத் தொடங்க முடியவில்லை. பணம் எதுவும் பெறப்படவில்லை. மீண்டும் முயற்சிக்கவும்.",
   "Unable to load secure checkout. Please try again.": "பாதுகாப்பான கட்டணப் பக்கத்தை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
   "Checkout closed. Your temporary room hold will expire automatically.": "கட்டணப் பக்கம் மூடப்பட்டது. உங்கள் தற்காலிக அறை ஒதுக்கீடு தானாகக் காலாவதியாகும்.",
+  "Payment was not completed. No payment has been taken. Your temporary room hold will expire automatically.": "கட்டணம் முடிக்கப்படவில்லை. பணம் எதுவும் பெறப்படவில்லை. உங்கள் தற்காலிக அறை ஒதுக்கீடு தானாகவே காலாவதியாகும்.",
   "Payment confirmation is pending. Please contact reception before paying again.": "கட்டண உறுதிப்படுத்தல் நிலுவையில் உள்ளது. மீண்டும் செலுத்தும் முன் வரவேற்பகத்தைத் தொடர்புகொள்ளவும்.",
   "Confirmation pending. Please contact reception before paying again.": "உறுதிப்படுத்தல் நிலுவையில் உள்ளது. மீண்டும் செலுத்தும் முன் வரவேற்பகத்தைத் தொடர்புகொள்ளவும்.",
   "Unable to start your booking.": "முன்பதிவைத் தொடங்க முடியவில்லை.",

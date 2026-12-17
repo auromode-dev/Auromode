@@ -407,6 +407,7 @@
   "Payment could not be started. No payment has been taken. Please try again.": "Die Zahlung konnte nicht gestartet werden. Es wurde nichts abgebucht. Bitte erneut versuchen.",
   "Unable to load secure checkout. Please try again.": "Sichere Zahlungsseite konnte nicht geladen werden. Bitte erneut versuchen.",
   "Checkout closed. Your temporary room hold will expire automatically.": "Zahlungsfenster geschlossen. Ihre vorläufige Zimmerblockierung läuft automatisch ab.",
+  "Payment was not completed. No payment has been taken. Your temporary room hold will expire automatically.": "Die Zahlung wurde nicht abgeschlossen. Es wurde keine Zahlung eingezogen. Ihre vorübergehende Zimmerreservierung läuft automatisch ab.",
   "Payment confirmation is pending. Please contact reception before paying again.": "Die Zahlungsbestätigung steht aus. Kontaktieren Sie vor einer erneuten Zahlung die Rezeption.",
   "Confirmation pending. Please contact reception before paying again.": "Bestätigung steht aus. Kontaktieren Sie vor erneuter Zahlung die Rezeption.",
   "Unable to start your booking.": "Buchung konnte nicht gestartet werden.",
